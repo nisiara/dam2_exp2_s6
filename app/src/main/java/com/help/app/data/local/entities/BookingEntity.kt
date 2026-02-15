@@ -5,7 +5,8 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "bookings")
 data class BookingEntity(
-  @PrimaryKey(autoGenerate = true) val id: Int = 0,
+  @PrimaryKey(autoGenerate = true)
+  val id: Int = 0,
   val serviceId: String,
   val serviceName: String,
   val dateMillis: Long,
