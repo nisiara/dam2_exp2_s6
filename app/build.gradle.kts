@@ -6,12 +6,12 @@ plugins {
 
 android {
   namespace = "com.help.app"
-  compileSdk = 36 // Actualizado a 36
+  compileSdk = 36
 
   defaultConfig {
     applicationId = "com.help.app"
     minSdk = 28
-    targetSdk = 36 // Actualizado a 36
+    targetSdk = 36
     versionCode = 1
     versionName = "1.0"
 
@@ -48,10 +48,17 @@ dependencies {
   implementation(libs.androidx.navigation.compose)
   implementation("androidx.compose.material:material-icons-extended")
   
+  // Coil - Librería para carga de imágenes asíncronas optimizada para Compose
+  // Se incluye como implementación estándar ya que es necesaria para la funcionalidad básica de visualización de imágenes.
+  implementation(libs.coil.compose)
+  
   // Room
   implementation(libs.androidx.room.runtime)
   implementation(libs.androidx.room.ktx)
   ksp(libs.androidx.room.compiler)
+
+  // LeakCanary
+  debugImplementation(libs.leakcanary.android)
 
   testImplementation(libs.junit)
   androidTestImplementation(libs.androidx.junit)
