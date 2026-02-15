@@ -1,5 +1,6 @@
 package com.help.app.presentation.screens.booking
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.help.app.data.model.Service
@@ -29,48 +30,86 @@ class BookingViewModel : ViewModel() {
   private val _uiState = MutableStateFlow(BookingUiState())
   val uiState: StateFlow<BookingUiState> = _uiState.asStateFlow()
 
+  companion object {
+    private const val TAG = "BookingViewModel"
+  }
+
   fun loadService(serviceId: String?) {
-    val service = ServiceRepository.getServiceById(serviceId)
-    service?.let {
-      _uiState.update { currentState ->
-        currentState.copy(
-          service = it,
-          basePrice = it.basePrice,
-          totalPrice = it.basePrice
-        )
+    Log.d(TAG, "Cargando servicio con ID: $serviceId")
+    try {
+      // Se agrega bloque try-catch para capturar cualquier error que pueda sucederal acceder al repositorio
+      // o al actualizar el estado, asegurando que la app no crashee si los datos vienen corruptos.
+      val service = ServiceRepository.getServiceById(serviceId)
+      if (service != null) {
+        _uiState.update { currentState ->
+          currentState.copy(
+            service = service,
+            basePrice = service.basePrice,
+            totalPrice = service.basePrice
+          )
+        }
+        calculateTotal()
+        Log.d(TAG, "Servicio cargado exitosamente: ${service.name}")
+      } else {
+        Log.e(TAG, "Error: No se encontró el servicio con ID: $serviceId")
+        _uiState.update { it.copy(availabilityError = "Servicio no encontrado.") }
       }
-      calculateTotal()
+    } catch (e: Exception) {
+      Log.e(TAG, "Excepción al cargar el servicio: ${e.message}", e)
+      _uiState.update { it.copy(availabilityError = "Ocurrió un error inesperado al cargar el servicio.") }
     }
   }
 
   fun onDateSelected(millis: Long?) {
+    Log.d(TAG, "Fecha seleccionada: $millis")
     _uiState.update { it.copy(selectedDateMillis = millis, availabilityError = null) }
   }
 
   fun onTimeSelected(hour: Int, minute: Int) {
+    Log.d(TAG, "Hora seleccionada: $hour:$minute")
     _uiState.update { it.copy(selectedHour = hour, selectedMinute = minute, availabilityError = null) }
     calculateTotal()
   }
 
   fun checkAvailability(onSuccess: () -> Unit) {
+    Log.d(TAG, "Iniciando verificación de disponibilidad...")
     viewModelScope.launch {
-      _uiState.update { it.copy(isLoading = true, availabilityError = null) }
-      
-      // Simular retraso de red
-      delay(5000)
-      
-      // Simular resultado (80% éxito, 20% error)
-      val isAvailable = Random.nextFloat() < 0.8f
-      
-      if (isAvailable) {
-        _uiState.update { it.copy(isLoading = false, isAvailable = true) }
-        onSuccess()
-      } else {
+      try {
+        _uiState.update { it.copy(isLoading = true, availabilityError = null) }
+
+        // Uso de delay para simualr una llamada asíncrona a un servidor.
+        delay(2000)
+        
+        // Simular resultado (80% éxito, 20% error)
+        val isAvailable = Random.nextFloat() < 0.8f
+        
+        // Simular una posible excepción de red aleatoria para probar el catch
+        if (Random.nextFloat() < 0.05f) { // 5% de probabilidad de error de "red"
+            throw Exception("Fallo de conexión simulado")
+        }
+
+        if (isAvailable) {
+          Log.d(TAG, "Técnico disponible. Procediendo a confirmar reserva.")
+          _uiState.update { it.copy(isLoading = false, isAvailable = true) }
+          onSuccess()
+        } else {
+          Log.w(TAG, "Técnico NO disponible para el horario seleccionado.")
+          _uiState.update { 
+            it.copy(
+              isLoading = false, 
+              isAvailable = false, 
+              availabilityError = "El técnico no está disponible en este horario. Por favor, elige otra fecha."
+            ) 
+          }
+        }
+      } catch (e: Exception) {
+        // Se agrega try-catch en la Coroutine para manejar fallos de red o errores lógicos.
+        // También se agrega Log para debugear de forma precisa el error.
+        Log.e(TAG, "Error durante la verificación de disponibilidad: ${e.message}", e)
         _uiState.update { 
           it.copy(
             isLoading = false, 
-            isAvailable = false, 
-            availabilityError = "El técnico no está disponible en este horario. Por favor, elige otro horario."
+            availabilityError = "Error de conexión al verificar disponibilidad. Intenta nuevamente."
           ) 
         }
       }
@@ -82,13 +121,19 @@ class BookingViewModel : ViewModel() {
   }
 
   private fun calculateTotal() {
-    _uiState.update { currentState ->
-      val hasExtraCharge = currentState.selectedHour >= 19
-      val extra = if (hasExtraCharge) currentState.basePrice * 0.15 else 0.0
-      currentState.copy(
-        extraCharge = extra,
-        totalPrice = currentState.basePrice + extra
-      )
+    try {
+      _uiState.update { currentState ->
+        val hasExtraCharge = currentState.selectedHour >= 19
+        val extra = if (hasExtraCharge) currentState.basePrice * 0.15 else 0.0
+        val total = currentState.basePrice + extra
+        Log.d(TAG, "Cálculo de total - Base: ${currentState.basePrice}, Extra: $extra, Total: $total")
+        currentState.copy(
+          extraCharge = extra,
+          totalPrice = total
+        )
+      }
+    } catch (e: Exception) {
+      Log.e(TAG, "Error al calcular el total: ${e.message}")
     }
   }
 }
