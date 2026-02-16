@@ -38,7 +38,7 @@ class BookingViewModel : ViewModel() {
     Log.d(TAG, "Cargando servicio con ID: $serviceId")
     try {
       // Se agrega bloque try-catch para capturar cualquier error que pueda sucederal acceder al repositorio
-      // o al actualizar el estado, asegurando que la app no crashee si los datos vienen corruptos.
+      // o al actualizar el estado, asegurando que la app no se caiga si los datos vienen corruptos.
       val service = ServiceRepository.getServiceById(serviceId)
       if (service != null) {
         _uiState.update { currentState ->
@@ -71,6 +71,7 @@ class BookingViewModel : ViewModel() {
     calculateTotal()
   }
 
+
   fun checkAvailability(onSuccess: () -> Unit) {
     Log.d(TAG, "Iniciando verificación de disponibilidad...")
     viewModelScope.launch {
@@ -79,10 +80,10 @@ class BookingViewModel : ViewModel() {
 
         // Uso de delay para simualr una llamada asíncrona a un servidor.
         delay(2000)
-        
+
         // Simular resultado (80% éxito, 20% error)
         val isAvailable = Random.nextFloat() < 0.8f
-        
+
         // Simular una posible excepción de red aleatoria para probar el catch
         if (Random.nextFloat() < 0.05f) { // 5% de probabilidad de error de "red"
             throw Exception("Fallo de conexión simulado")
@@ -94,27 +95,49 @@ class BookingViewModel : ViewModel() {
           onSuccess()
         } else {
           Log.w(TAG, "Técnico NO disponible para el horario seleccionado.")
-          _uiState.update { 
+          _uiState.update {
             it.copy(
-              isLoading = false, 
-              isAvailable = false, 
+              isLoading = false,
+              isAvailable = false,
               availabilityError = "El técnico no está disponible en este horario. Por favor, elige otra fecha."
-            ) 
+            )
           }
         }
       } catch (e: Exception) {
         // Se agrega try-catch en la Coroutine para manejar fallos de red o errores lógicos.
         // También se agrega Log para debugear de forma precisa el error.
         Log.e(TAG, "Error durante la verificación de disponibilidad: ${e.message}", e)
-        _uiState.update { 
+        _uiState.update {
           it.copy(
-            isLoading = false, 
+            isLoading = false,
             availabilityError = "Error de conexión al verificar disponibilidad. Intenta nuevamente."
-          ) 
+          )
         }
       }
     }
   }
+  /*
+   fun checkAvailability(onSuccess: () -> Unit) {
+     Log.d(TAG, "Iniciando verificación de disponibilidad...")
+     viewModelScope.launch {
+       // Se elimina el bloque try-catch para que la excepción no sea capturada.
+       //Esto provocará que la aplicación se caiga.
+
+       _uiState.update { it.copy(isLoading = true, availabilityError = null) }
+
+       // Simulamos el tiempo de espera
+       delay(2000)
+
+       // Forzamos la caida lanzando una excepción no controlada.
+       // Se registra en el log justo antes para poder identificar el punto de falla en el Logcat.
+       Log.e(TAG, "FATAL ERROR: Se ha producido una falla crítica no recuperable durante la verificación.")
+
+       throw RuntimeException("Crash inducido: Error fatal en la verificación de disponibilidad")
+
+
+     }
+   }
+    */
 
   fun resetAvailabilityStatus() {
       _uiState.update { it.copy(isAvailable = false, availabilityError = null) }
